@@ -83,7 +83,11 @@
       stars: opts.stars !== false,
       base: opts.base !== false,
       rings: opts.rings !== false,
-      startLon: opts.startLon != null ? opts.startLon : 80 // face Sri Lanka first
+      startLon: opts.startLon != null ? opts.startLon : 80, // face Sri Lanka first
+      // performance options (added for phones)
+      maxDpr: opts.maxDpr || 2,   // cap canvas resolution
+      fps: opts.fps || 0,         // 0 = every frame; e.g. 30 halves the work
+      arcs: opts.arcs != null ? opts.arcs : 99 // max number of network arcs
     };
     var C = cfg.color, A = cfg.accent;
     function rgba(c, a) { return 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + a + ')'; }
@@ -103,7 +107,7 @@
     var nodes = CITIES.map(function (c) { return { v: toVec(c[0], c[1]), ph: Math.random() * 6.28 }; });
     var arcs = [];
     var pairs = [[0,4],[0,5],[0,10],[0,7],[0,2],[1,2],[1,6],[1,8],[2,9],[2,14],[3,11],[3,6],[3,17],[4,7],[4,11],[5,2],[5,12],[6,13],[8,18],[9,19],[10,11],[12,16],[13,15],[15,1],[19,5],[14,10],[17,11],[16,8],[7,3]];
-    pairs.forEach(function (p, idx) {
+    pairs.slice(0, cfg.arcs).forEach(function (p, idx) {
       var a = nodes[p[0]].v, b = nodes[p[1]].v;
       var dist = Math.acos(a[0]*b[0] + a[1]*b[1] + a[2]*b[2]);
       var pts = [], n = 48;
@@ -131,7 +135,7 @@
 
     function resize() {
       var rect = canvas.parentElement.getBoundingClientRect();
-      dpr = Math.min(global.devicePixelRatio || 1, 2);
+      dpr = Math.min(global.devicePixelRatio || 1, cfg.maxDpr);
       W = Math.max(1, rect.width); H = Math.max(1, rect.height);
       canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
       canvas.style.width = W + 'px'; canvas.style.height = H + 'px';
@@ -191,8 +195,11 @@
       ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r * 4, 0, 6.2832); ctx.fill();
     }
 
+    var lastDraw = 0;
     function frame(now) {
       raf = 0;
+      if (cfg.fps && now - lastDraw < 1000 / cfg.fps - 2) { if (running) raf = requestAnimationFrame(frame); return; }
+      lastDraw = now;
       var dt = Math.min(0.05, (now - last) / 1000); last = now;
       if (!reduced) time += dt;
       if (!drag) { vel += (cfg.speed - vel) * Math.min(1, dt * 1.5); if (!reduced) rot += vel * dt; }

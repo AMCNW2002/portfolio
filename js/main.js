@@ -426,18 +426,38 @@
     var canvas = $('#globe');
     if (!canvas || !window.HeroGlobe) return;
     var small = window.matchMedia('(max-width: 899px)').matches;
-    window.HeroGlobe(canvas, {
+    var opts = {
       color: [0, 223, 255],   // neon cyan  #00DFFF
       accent: [23, 107, 206], // primary    #176BCE
-      dots: small ? 8000 : 14000,
+      dots: 14000,
       base: true,
       rings: true,
       stars: true
-    });
+    };
+    if (small) {
+      // Phones: the globe is a faint background here, so draw far less of it
+      opts.dots = 4500;    // fewer land dots
+      opts.maxDpr = 1.25;  // lower canvas resolution
+      opts.fps = 30;       // half the frames
+      opts.arcs = 10;      // fewer network arcs
+      opts.rings = false;  // orbit rings are ~500 line draws per frame
+      opts.stars = false;  // the page already has a star background
+    }
+    window.HeroGlobe(canvas, opts);
+  }
+
+  // Start the globe after the page has loaded and the browser is idle,
+  // so building it never delays the first paint or the first tap.
+  function scheduleGlobe() {
+    var run = function () {
+      if ('requestIdleCallback' in window) requestIdleCallback(initGlobe, { timeout: 1500 });
+      else setTimeout(initGlobe, 200);
+    };
+    if (document.readyState === 'complete') run(); else window.addEventListener('load', run, { once: true });
   }
 
   /* ---------- Boot ---------- */
-  initGlobe();
+  scheduleGlobe();
   renderHero();
   renderMarquee();
   renderAbout();
